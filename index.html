@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIkFxdWFTb3BoaWUiLCAic2hvcnRfbmFtZSI6ICJBcXVhU29waGllIiwgImRpc3BsYXkiOiAiZnVsbHNjcmVlbiIsICJvcmllbnRhdGlvbiI6ICJsYW5kc2NhcGUiLCAiYmFja2dyb3VuZF9jb2xvciI6ICIjMDYyNDNhIiwgInRoZW1lX2NvbG9yIjogIiMwYzNhNWMiLCAic3RhcnRfdXJsIjogIi4ifQ==">
 <meta name="theme-color" content="#0c3a5c">
 
 <title>AquaSophie</title>
@@ -95,8 +96,8 @@ function gestureFS(kind, p) {
   if (typeof FS_ === 'undefined') return;
   try {
     if (FS_.on()) return;
-    if (SAVE.fsOff) return;
-    if (State.mode === 'splash' || (Touch.is && kind === 'touch') || (!State.fsAuto && kind !== 'touch')) { State.fsAuto = true; FS_.enter(); }
+    if (State.fsOff) return;
+    if (State.mode === 'splash' || kind === 'touch' || (!State.fsAuto && kind !== 'touch')) { State.fsAuto = true; FS_.enter(); }
   } catch (e) { }
 }
 function fsButtonHit(p) {
@@ -111,9 +112,9 @@ window.addEventListener('keydown', e => {
     if (e.code !== 'Escape') assignKey(State.capture.action, State.capture.slot, e.code);
     State.capture = null; Audio_.play('confirm'); return;
   }
-  if (e.code === 'KeyF') { FS_.on() ? FS_.exit() : FS_.enter(); SAVE.fsOff = false; return; }
+  if (e.code === 'KeyF') { FS_.on() ? FS_.exit() : FS_.enter(); State.fsOff = false; return; }
   if (State.mode === 'title' && State.sub === 'options' && OPT_ROWS[State.subIdx] === 'fs' && ['Enter', 'Space', 'ArrowLeft', 'ArrowRight', ...KB('jump')].includes(e.code)) {
-    if (FS_.on()) { SAVE.fsOff = true; FS_.exit(); } else { SAVE.fsOff = false; FS_.enter(); } saveSave(SAVE); Audio_.play('select'); return;
+    if (FS_.on()) { State.fsOff = true; FS_.exit(); } else { State.fsOff = false; FS_.enter(); } saveSave(SAVE); Audio_.play('select'); return;
   }
   if (!e.repeat) gestureFS('key');
   if (!Keys[e.code]) KeyEdge[e.code] = true;
@@ -129,7 +130,7 @@ const kd = (...c) => c.some(k => Keys[k]);
 const ke = (...c) => c.some(k => KeyEdge[k]);
 
 /* érintés */
-const TC = { stick: null, a: null, x: null, taps: [] };
+const TC = { stick: null, a: null, x: null, taps: [], ex: false, ea: false, ep: false };
 const BTN = { a: { x: 1160, y: 590, r: 74 }, x: { x: 1010, y: 640, r: 58 }, pause: { x: 1228, y: 48, r: 32 } };
 function toLogical(t) {
   const r = canvas.getBoundingClientRect();
@@ -141,9 +142,9 @@ function touchStart(e) {
     const p = toLogical(t);
     TC.taps.push(p);
     if (State.mode !== 'play') continue;
-    if (Math.hypot(p.x - BTN.pause.x, p.y - BTN.pause.y) < BTN.pause.r + 14) { P.pause = true; continue; }
-    if (Math.hypot(p.x - BTN.a.x, p.y - BTN.a.y) < BTN.a.r + 26) { TC.a = t.identifier; continue; }
-    if (Math.hypot(p.x - BTN.x.x, p.y - BTN.x.y) < BTN.x.r + 26) { TC.x = t.identifier; P.x = true; continue; }
+    if (Math.hypot(p.x - BTN.pause.x, p.y - BTN.pause.y) < BTN.pause.r + 14) { TC.ep = true; continue; }
+    if (Math.hypot(p.x - BTN.a.x, p.y - BTN.a.y) < BTN.a.r + 26) { TC.a = t.identifier; TC.ea = true; continue; }
+    if (Math.hypot(p.x - BTN.x.x, p.y - BTN.x.y) < BTN.x.r + 26) { TC.x = t.identifier; TC.ex = true; continue; }
     if (p.x < VW * .55 && !TC.stick) TC.stick = { id: t.identifier, ox: p.x, oy: p.y, x: p.x, y: p.y };
   }
 }
@@ -157,8 +158,8 @@ function touchEnd(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     const p = toLogical(t);
-    if (fsButtonHit(p)) { if (FS_.on()) { SAVE.fsOff = true; FS_.exit(); } else { SAVE.fsOff = false; FS_.enter(); } saveSave(SAVE); TC.taps = TC.taps.filter(q => Math.hypot(q.x - p.x, q.y - p.y) > 40); continue; }
-    if (optFsHit(p)) { if (FS_.on()) { SAVE.fsOff = true; FS_.exit(); } else { SAVE.fsOff = false; FS_.enter(); } saveSave(SAVE); continue; }
+    if (fsButtonHit(p)) { if (FS_.on()) { State.fsOff = true; FS_.exit(); } else { State.fsOff = false; FS_.enter(); } saveSave(SAVE); TC.taps = TC.taps.filter(q => Math.hypot(q.x - p.x, q.y - p.y) > 40); continue; }
+    if (optFsHit(p)) { if (FS_.on()) { State.fsOff = true; FS_.exit(); } else { State.fsOff = false; FS_.enter(); } saveSave(SAVE); continue; }
     gestureFS('touch', p);
   }
   for (const t of e.changedTouches) {
@@ -168,6 +169,8 @@ function touchEnd(e) {
   }
 }
 canvas.addEventListener('touchstart', touchStart, { passive: false });
+document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') gestureFS('touch'); }, true);
+document.addEventListener('click', () => { if (Touch.is) gestureFS('touch'); }, true);
 canvas.addEventListener('touchmove', touchMove, { passive: false });
 canvas.addEventListener('touchend', touchEnd, { passive: false });
 canvas.addEventListener('touchcancel', touchEnd, { passive: false });
@@ -176,7 +179,7 @@ const Mouse = { x: -1, y: -1, click: null };
 canvas.addEventListener('mousemove', e => { const p = toLogical(e); Mouse.x = p.x; Mouse.y = p.y; });
 canvas.addEventListener('mousedown', e => {
   if (Touch.active) return; const p = toLogical(e); Audio_.unlock();
-  if (fsButtonHit(p) || optFsHit(p)) { if (FS_.on()) { SAVE.fsOff = true; FS_.exit(); } else { SAVE.fsOff = false; FS_.enter(); } saveSave(SAVE); return; }
+  if (fsButtonHit(p) || optFsHit(p)) { if (FS_.on()) { State.fsOff = true; FS_.exit(); } else { State.fsOff = false; FS_.enter(); } saveSave(SAVE); return; }
   gestureFS('mouse', p); Mouse.click = p;
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -238,6 +241,9 @@ function pollInput() {
   }
   if (TC.a != null) a = true;
   if (TC.x != null) x = true;
+  if (TC.ex) { P.x = true; TC.ex = false; }
+  if (TC.ea) { P.a = true; TC.ea = false; }
+  if (TC.ep) { P.pause = true; TC.ep = false; }
   I.mx = mx; I.my = my; I.a = a; I.x = x;
   if (window.__bot && State.mode === 'play') window.__bot(I, P, W);
   // kattintás / koppintás a menükben
@@ -501,7 +507,8 @@ let W = null;   // aktuális világ
 
 function loadSave() { try { return JSON.parse(localStorage.getItem('aquasophie') || '{}'); } catch (e) { return {}; } }
 function saveSave(s) { try { localStorage.setItem('aquasophie', JSON.stringify(s)); } catch (e) { } }
-const SAVE = Object.assign({ best: [0, 0, 0], diff: 'kalandos', music: true, sfx: true, fsOff: false }, loadSave());
+const SAVE = Object.assign({ best: [0, 0, 0], diff: 'kalandos', music: true, sfx: true }, loadSave());
+delete SAVE.fsOff;
 if (!SAVE.keys) SAVE.keys = JSON.parse(JSON.stringify(KEY_DEFAULT));
 State.difficulty = SAVE.diff; Audio_.musicOn = SAVE.music; Audio_.sfxOn = SAVE.sfx;
 
@@ -1230,7 +1237,13 @@ const FS_ = {
   on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   enter() {
     const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (rq && !this.on()) { try { const r = rq.call(el, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+    if (!rq) { this.fail = true; return; }
+    if (!this.on()) {
+      try {
+        const r = rq.call(el, { navigationUI: 'hide' });
+        if (r && r.then) r.then(() => { this.fail = false; }, () => { try { const r2 = rq.call(el); if (r2 && r2.catch) r2.catch(() => { this.fail = true; }); } catch (e) { this.fail = true; } });
+      } catch (e) { this.fail = true; }
+    }
     try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
   },
   exit() { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex && this.on()) try { ex.call(document); } catch (e) { } }
@@ -1614,7 +1627,9 @@ function render() {
   switch (State.mode) {
     case 'boot': g.fillStyle = '#0c3a5c'; g.fillRect(0, 0, VW, VH); txt('Loading…', VW / 2, VH / 2, 40, '#fff'); break;
     case 'splash': drawSplash(); break;
-    case 'title': drawTitle(); drawSub(); drawFsButton(); break;
+    case 'title': drawTitle(); drawSub(); drawFsButton();
+      if (Touch.is && !FS_.on() && FS_.fail && !State.sub) txt(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Fullscreen: Share → Add to Home Screen, then start from there' : 'Fullscreen not allowed here – open the game in Chrome, or Add to Home Screen', VW / 2, 18, 18, '#fff6c0');
+      break;
     case 'story': drawStory(); break;
     case 'play': drawWorld(); drawHUD(); drawTouchControls(); drawFsButton(); break;
     case 'pause': drawWorld(); drawHUD(); drawPause(); break;
