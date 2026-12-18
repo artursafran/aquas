@@ -1655,6 +1655,8 @@ function render() {
     case 'boot': g.fillStyle = '#0c3a5c'; g.fillRect(0, 0, VW, VH); txt('Loading…', VW / 2, VH / 2, 40, '#fff'); break;
     case 'splash': drawSplash(); break;
     case 'title': drawTitle(); drawSub(); drawFsButton();
+      if (matchMedia('(pointer:coarse)').matches && !FS_.on() && !State.sub && (document.fullscreenEnabled === false || window.self !== window.top))
+        txt('Fullscreen is blocked in this preview – open the game from its own web link (e.g. GitHub Pages)', VW / 2, 18, 17, '#fff6c0');
       break;
     case 'story': drawStory(); break;
     case 'play': drawWorld(); drawHUD(); drawTouchControls(); drawFsButton(); break;
